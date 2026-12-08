@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GROOVE8X8 // Retro Dither Music Soundboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="theme-phosphor scanlines-on">
+  <div class="app-shell">
+    <!-- TOP HARDWARE HEADER -->
+    <header class="top-bar panel">
+      <div class="brand-block">
+        <div class="brand-logo" aria-hidden="true">
+          <canvas id="brandDitherCanvas" width="32" height="32"></canvas>
+        </div>
+        <div class="brand-text">
+          <h1>GROOVE<span>8X8</span></h1>
+          <p class="subtitle">RETRO DITHER MATRIX SOUNDBOARD</p>
+        </div>
+      </div>
+
+      <!-- MASTER 8x8 PER-FREQUENCY DITHER ANALYZER -->
+      <div class="spectrum-rack" title="Real-time 8x8 Bayer Dither per Frequency Band">
+        <div class="spectrum-header">
+          <span class="led led-active"></span>
+          <span>8x8 BAYER FREQUENCY SPECTRUM</span>
+          <span id="activeLayersBadge" class="badge">0 LAYERS</span>
+        </div>
+        <canvas id="masterSpectrumCanvas" width="512" height="64"></canvas>
+        <div class="freq-labels">
+          <span>32Hz</span>
+          <span>64Hz</span>
+          <span>125Hz</span>
+          <span>250Hz</span>
+          <span>500Hz</span>
+          <span>1kHz</span>
+          <span>2kHz</span>
+          <span>4kHz</span>
+          <span>8kHz</span>
+          <span>12kHz</span>
+          <span>16kHz</span>
+          <span>AIR</span>
+        </div>
+      </div>
+
+      <!-- TRANSPORT & MASTER CONTROLS -->
+      <div class="transport-block">
+        <div class="transport-row">
+          <button id="playStopBtn" class="hw-btn hw-btn-primary" title="Play / Stop Transport (Space)">
+            <span class="btn-led"></span>
+            <span id="playStopLabel">PLAY</span>
+          </button>
+          <button id="clearAllBtn" class="hw-btn hw-btn-danger" title="Stop & Clear All Active Pads (Esc)">
+            CLEAR
+          </button>
+          <button id="recordWavBtn" class="hw-btn hw-btn-rec" title="Record & Export Mix as WAV">
+            <span class="rec-dot"></span>
+            <span id="recordLabel">REC WAV</span>
+          </button>
+        </div>
+        <div class="transport-sliders">
+          <label class="mini-control">
+            <span>BPM <strong id="bpmVal">82</strong></span>
+            <input id="bpmSlider" type="range" min="60" max="185" value="82" />
+          </label>
+          <label class="mini-control">
+            <span>SWING <strong id="swingVal">12%</strong></span>
+            <input id="swingSlider" type="range" min="0" max="50" value="12" />
+          </label>
+          <label class="mini-control">
+            <span>VOL <strong id="masterVolVal">85%</strong></span>
+            <input id="masterVolSlider" type="range" min="0" max="100" value="85" />
+          </label>
+        </div>
+      </div>
+    </header>
+
+    <!-- GENRE SOUNDBOARD SELECTOR RACK -->
+    <section class="genre-rack panel" aria-label="Genre Soundboards">
+      <div class="rack-label">
+        <span>GENRE BOARDS</span>
+        <span id="genreKeyBadge" class="key-badge">KEY: D MIN</span>
+      </div>
+      <div id="genreTabs" class="genre-tabs"></div>
+      <div class="step-bar-wrap" title="Master 32-Step (2-Bar) Clock Position">
+        <div id="stepIndicators" class="step-indicators"></div>
+      </div>
+    </section>
+
+    <!-- MAIN STUDIO WORKSPACE -->
+    <main class="workspace">
+      <!-- LEFT: GROOVEBOARD PAD MATRIX + TOGGLE BANK -->
+      <section class="board-column">
+        <!-- STEM BUS MUTE / SOLO BAR -->
+        <div class="stem-bar panel">
+          <span class="section-tag">STEM BUSES</span>
+          <div class="stem-groups" id="stemControls">
+            <div class="stem-chip" data-cat="drum">
+              <span class="cat-dot cat-drum"></span>
+              <span class="stem-name">DRUMS</span>
+              <button class="stem-toggle active" data-action="mute" data-cat="drum" title="Toggle Drums Bus">ON</button>
+              <button class="stem-solo" data-action="solo" data-cat="drum" title="Solo Drums">S</button>
+            </div>
+            <div class="stem-chip" data-cat="bass">
+              <span class="cat-dot cat-bass"></span>
+              <span class="stem-name">BASS</span>
+              <button class="stem-toggle active" data-action="mute" data-cat="bass" title="Toggle Bass Bus">ON</button>
+              <button class="stem-solo" data-action="solo" data-cat="bass" title="Solo Bass">S</button>
+            </div>
+            <div class="stem-chip" data-cat="chord">
+              <span class="cat-dot cat-chord"></span>
+              <span class="stem-name">CHORDS</span>
+              <button class="stem-toggle active" data-action="mute" data-cat="chord" title="Toggle Chords Bus">ON</button>
+              <button class="stem-solo" data-action="solo" data-cat="chord" title="Solo Chords">S</button>
+            </div>
+            <div class="stem-chip" data-cat="lead">
+              <span class="cat-dot cat-lead"></span>
+              <span class="stem-name">LEADS &amp; FX</span>
+              <button class="stem-toggle active" data-action="mute" data-cat="lead" title="Toggle Leads & FX Bus">ON</button>
+              <button class="stem-solo" data-action="solo" data-cat="lead" title="Solo Leads & FX">S</button>
+            </div>
+          </div>
+          <div class="board-quick-actions">
+            <button id="randomJamBtn" class="hw-btn hw-btn-sm" title="Layer a curated groove combo">AUTO GROOVE</button>
+            <button id="editSelectToggleBtn" class="hw-btn hw-btn-sm" title="Click pads to inspect/edit without toggling playback">EDIT MODE: OFF</button>
+          </div>
+        </div>
+
+        <!-- 4x4 GROOVEBOARD PAD GRID -->
+        <div id="padGrid" class="pad-grid panel" aria-label="Grooveboard 4x4 Sound Pads"></div>
+
+        <!-- HARDWARE TOGGLE BANK -->
+        <div class="toggles-panel panel">
+          <div class="toggles-header">
+            <span class="section-tag">PERFORMANCE &amp; FX TOGGLE BANK</span>
+            <div class="dj-filter-wrap">
+              <span>DJ FILTER</span>
+              <input id="djFilterSlider" type="range" min="-100" max="100" value="0" title="Master DJ Filter: Left = Low-Pass, Center = Clean, Right = High-Pass" />
+              <span id="djFilterVal">FLAT</span>
+            </div>
+          </div>
+          <div class="toggle-grid" id="toggleGrid">
+            <!-- Sync & Performance Toggles -->
+            <button class="hw-toggle active" data-toggle="quantize" title="Bar Quantize: new loops lock cleanly to next beat/bar. Off = Instant Phase Lock">
+              <span class="sw-led"></span>
+              <span class="sw-title">SYNC LOCK</span>
+              <span class="sw-state" id="state-quantize">PHASE</span>
+            </button>
+            <button class="hw-toggle" data-toggle="holdMode" title="Gate Hold: sounds play only while held down">
+              <span class="sw-led"></span>
+              <span class="sw-title">GATE HOLD</span>
+              <span class="sw-state" id="state-holdMode">LATCH</span>
+            </button>
+            <button class="hw-toggle active" data-toggle="sidechain" title="Sidechain Pump: ducks bass & pads on the kick beat">
+              <span class="sw-led"></span>
+              <span class="sw-title">SIDECHAIN</span>
+              <span class="sw-state" id="state-sidechain">PUMP</span>
+            </button>
+            <button class="hw-toggle active" data-toggle="reverb" title="Master Stereo Reverb Space">
+              <span class="sw-led"></span>
+              <span class="sw-title">REVERB</span>
+              <span class="sw-state" id="state-reverb">ON</span>
+            </button>
+            <button class="hw-toggle active" data-toggle="delay" title="Tempo-Synced Dotted 8th Stereo Delay">
+              <span class="sw-led"></span>
+              <span class="sw-title">ECHO DELAY</span>
+              <span class="sw-state" id="state-delay">SYNC</span>
+            </button>
+            <button class="hw-toggle" data-toggle="bitcrush" title="Retro 8-Bit Sample & Bit Crusher">
+              <span class="sw-led"></span>
+              <span class="sw-title">8-BIT CRUSH</span>
+              <span class="sw-state" id="state-bitcrush">OFF</span>
+            </button>
+            <button class="hw-toggle active" data-toggle="tapeWarmth" title="Analog Tape Saturation & Soft Limiter">
+              <span class="sw-led"></span>
+              <span class="sw-title">TAPE DRIVE</span>
+              <span class="sw-state" id="state-tapeWarmth">WARM</span>
+            </button>
+            <button class="hw-toggle" data-toggle="vinylNoise" title="Retro Vinyl Crackle & Tape Hiss Layer">
+              <span class="sw-led"></span>
+              <span class="sw-title">VINYL DUST</span>
+              <span class="sw-state" id="state-vinylNoise">OFF</span>
+            </button>
+            <button class="hw-toggle" data-toggle="leadOctave" title="Boost Leads +1 Octave for Climax Drops">
+              <span class="sw-led"></span>
+              <span class="sw-title">LEAD +1 OCT</span>
+              <span class="sw-state" id="state-leadOctave">NORM</span>
+            </button>
+            <button class="hw-toggle" data-toggle="halfTime" title="Half-Time Feel for Breakdowns">
+              <span class="sw-led"></span>
+              <span class="sw-title">HALF-TIME</span>
+              <span class="sw-state" id="state-halfTime">1X</span>
+            </button>
+            <button class="hw-toggle" data-toggle="metronome" title="Audible Beat Click">
+              <span class="sw-led"></span>
+              <span class="sw-title">METRONOME</span>
+              <span class="sw-state" id="state-metronome">OFF</span>
+            </button>
+            <button class="hw-toggle active" data-toggle="scanlines" title="Toggle Retro CRT Scanlines">
+              <span class="sw-led"></span>
+              <span class="sw-title">CRT LINES</span>
+              <span class="sw-state" id="state-scanlines">ON</span>
+            </button>
+          </div>
+
+          <!-- DITHER PALETTE & MODE SWITCHES -->
+          <div class="dither-bar">
+            <span class="section-tag">8x8 DITHER MATRIX</span>
+            <div class="dither-pills" id="paletteSwitcher">
+              <button class="pill active" data-palette="phosphor">PHOSPHOR</button>
+              <button class="pill" data-palette="dmg">GAMEBOY</button>
+              <button class="pill" data-palette="vapor">VAPOR</button>
+              <button class="pill" data-palette="c64">C64 NEON</button>
+              <button class="pill" data-palette="mono">1-BIT INK</button>
+            </div>
+            <div class="dither-pills" id="ditherStyleSwitcher">
+              <button class="pill active" data-dstyle="spectrum">FREQ 8x8</button>
+              <button class="pill" data-dstyle="radial">RADIAL 8x8</button>
+              <button class="pill" data-dstyle="wave">WAVE 8x8</button>
+            </div>
+            <div class="dither-pills" id="ditherDensitySwitcher">
+              <button class="pill active" data-density="16x8">CHUNK 16x8</button>
+              <button class="pill" data-density="8x8">GIANT 8x8</button>
+              <button class="pill" data-density="24x12">DETAIL 24x12</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: ADJUSTABLE PAD INSPECTOR -->
+      <aside class="inspector-column panel" id="padInspector" aria-label="Adjustable Pad Controls">
+        <div class="inspector-head">
+          <div>
+            <span class="section-tag">PAD CUSTOMIZER</span>
+            <h2 id="inspTitle">SELECT A PAD</h2>
+          </div>
+          <div class="insp-head-actions">
+            <button id="inspTriggerBtn" class="hw-btn hw-btn-sm">PLAY/STOP</button>
+            <button id="inspResetBtn" class="hw-btn hw-btn-sm" title="Reset this pad to genre defaults">RESET</button>
+          </div>
+        </div>
+
+        <!-- LIVE 8x8 BAYER DITHER PREVIEW FOR SELECTED PAD -->
+        <div class="insp-visual-box">
+          <canvas id="inspDitherCanvas" width="128" height="128"></canvas>
+          <div class="insp-meta">
+            <div class="meta-line"><span>ROLE</span><strong id="inspCat">—</strong></div>
+            <div class="meta-line"><span>FREQ BAND</span><strong id="inspFreqBand">—</strong></div>
+            <div class="meta-line"><span>KEY / ROOT</span><strong id="inspKey">—</strong></div>
+            <label class="meta-rename">
+              <span>LABEL</span>
+              <input id="inspNameInput" type="text" maxlength="16" placeholder="Pad Name" />
+            </label>
+          </div>
+        </div>
+
+        <!-- PLAYBACK & ROLE SETTINGS -->
+        <div class="insp-toggles-row">
+          <div class="segmented" id="inspPlayMode">
+            <button data-mode="loop" class="active">LOOP</button>
+            <button data-mode="oneshot">1-SHOT</button>
+            <button data-mode="hold">HOLD</button>
+          </div>
+          <div class="segmented" id="inspWaveOverride">
+            <button data-wave="auto" class="active">AUTO</button>
+            <button data-wave="sawtooth">SAW</button>
+            <button data-wave="square">SQR</button>
+            <button data-wave="triangle">TRI</button>
+            <button data-wave="sine">SIN</button>
+          </div>
+        </div>
+
+        <!-- ADJUSTABLE KNOBS / SLIDERS -->
+        <div class="insp-sliders">
+          <label class="param-row">
+            <span class="param-label">VOLUME <strong id="inspVolVal">100%</strong></span>
+            <input id="inspVol" type="range" min="0" max="150" value="100" />
+          </label>
+          <label class="param-row">
+            <span class="param-label">PITCH <strong id="inspPitchVal">0 st</strong></span>
+            <input id="inspPitch" type="range" min="-12" max="12" step="1" value="0" />
+          </label>
+          <label class="param-row">
+            <span class="param-label">FILTER CUTOFF <strong id="inspCutoffVal">12000 Hz</strong></span>
+            <input id="inspCutoff" type="range" min="150" max="16000" step="50" value="12000" />
+          </label>
+          <label class="param-row">
+            <span class="param-label">RESONANCE <strong id="inspResVal">1.5</strong></span>
+            <input id="inspRes" type="range" min="0.5" max="14" step="0.5" value="1.5" />
+          </label>
+          <label class="param-row">
+            <span class="param-label">PAN <strong id="inspPanVal">CENTER</strong></span>
+            <input id="inspPan" type="range" min="-100" max="100" value="0" />
+          </label>
+          <label class="param-row">
+            <span class="param-label">GATE / DECAY <strong id="inspGateVal">100%</strong></span>
+            <input id="inspGate" type="range" min="20" max="160" step="5" value="100" />
+          </label>
+        </div>
+
+        <!-- PER-PAD FX SEND TOGGLES -->
+        <div class="insp-fx-sends">
+          <span class="section-tag">PAD FX SENDS &amp; ROUTING</span>
+          <div class="send-toggles">
+            <button id="inspSendReverb" class="mini-toggle active">REVERB</button>
+            <button id="inspSendDelay" class="mini-toggle">DELAY</button>
+            <button id="inspSendCrush" class="mini-toggle">CRUSH</button>
+            <button id="inspSendSidechain" class="mini-toggle">SIDECHAIN</button>
+            <button id="inspPadMute" class="mini-toggle">MUTE</button>
+            <button id="inspPadSolo" class="mini-toggle">SOLO</button>
+          </div>
+        </div>
+
+        <!-- 16-STEP ADJUSTABLE PATTERN MATRIX -->
+        <div class="insp-sequencer">
+          <div class="seq-head">
+            <span class="section-tag">16-STEP PATTERN EDITOR</span>
+            <div class="seq-actions">
+              <button id="seqFillBtn" class="tiny-btn">FILL</button>
+              <button id="seqRandomBtn" class="tiny-btn">RAND</button>
+              <button id="seqClearBtn" class="tiny-btn">CLR</button>
+            </div>
+          </div>
+          <div id="inspStepGrid" class="insp-step-grid"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- FOOTER / KEYBOARD GUIDE -->
+    <footer class="footer-bar">
+      <span>KEYS: <code>1-4</code> Drums · <code>Q-R</code> Bass · <code>A-F</code> Chords · <code>Z-V</code> Leads/FX · <code>SPACE</code> Play/Stop · <code>ESC</code> Clear · <code>Right-Click</code> or <code>⚙</code> Edit Pad</span>
+      <span id="statusMessage">READY — PRESS ANY PAD TO START LAYERING</span>
+    </footer>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
